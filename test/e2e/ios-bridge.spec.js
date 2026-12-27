@@ -14,6 +14,8 @@ test('iOS bridge: storage, public links, scan button and printing go through the
   const sent = (type) => page.evaluate((t) => window.sent.filter((m) => m.type === t), type);
 
   await expect(page.locator('#tourBanner')).toBeHidden();   // seenTour came from SAVED
+  await expect(page.locator('#welcome')).toBeHidden();
+  await expect.poll(async () => (await sent('ready')).length).toBe(1);
   await page.locator('#scanBtn').click();
   expect(await sent('scan')).toHaveLength(1);
 
@@ -31,10 +33,42 @@ test('iOS bridge: storage, public links, scan button and printing go through the
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('roomhop:')))).toEqual([]);
 });
 
+test('iOS first launch: a full-screen welcome leads to the tour, the schedule loader or the sample', async ({ page }) => {
+  await page.addInitScript(`window.sent=[]; window.webkit={messageHandlers:{app:{postMessage:m=>sent.push(m)}}};
+    (function(){'use strict'; const SAVED={};\n${bridge}\n})();`);   // every load is a first launch
+  const welcome = page.locator('#welcome');
+
+  await page.goto('./');
+  await expect(welcome).toBeVisible();
+  await expect(page.locator('#tourBanner')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.sent.filter((m) => m.key === 'roomhop:seenTour' || m.type === 'ready').map((m) => m.type))).toEqual(['set', 'ready']);
+  expect(await welcome.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
+  await page.locator('#wLook').click();
+  await expect(welcome).toBeHidden();
+  await expect(page.locator('#scrim')).toBeHidden();
+
+  await page.reload();
+  await page.locator('#wLoad').click();
+  await expect(welcome).toBeHidden();
+  await expect(page.locator('#impUrl')).toBeVisible();
+
+  await page.reload();
+  await page.locator('#wTour').click();
+  await expect(welcome).toBeHidden();
+  for (let i = 0; i < 12; i++) {
+    await expect(page.locator('#tCap .dots i.on')).toHaveCount(i + 1);
+    await page.locator('#tNext').click();
+  }
+  await page.locator('#tourLoad').click();   // the end card's way on to a real event
+  await expect(page.locator('#tCap')).toHaveCount(0);
+  await expect(page.locator('#impUrl')).toBeVisible();
+});
+
 test('the scan button stays hidden in a browser', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#shareBtn')).toBeVisible();
   await expect(page.locator('#scanBtn')).toBeHidden();
+  await expect(page.locator('#welcome')).toBeHidden();
 });
 
 // A real event called "Demo…" used to be replaced by the sample on reload.
@@ -64,7 +98,7 @@ for (const allowed of [true, false]) {
   test(`iOS reminders: permission ${allowed ? 'granted schedules the starred session' : 'denied turns the button back off'}`, async ({ page }) => {
     await page.clock.install({ time: new Date('2026-11-12T07:00:00-08:00') });
     await page.addInitScript(`window.sent=[]; window.webkit={messageHandlers:{app:{postMessage:m=>sent.push(m)},allowReminders:{postMessage:async()=>${allowed}}}};
-      (function(){'use strict'; const SAVED={};\n${bridge}\n})();`);
+      (function(){'use strict'; const SAVED={'roomhop:seenTour':'true'};\n${bridge}\n})();`);
     await page.goto('./');
     const last = () => page.evaluate(() => window.sent.filter((m) => m.type === 'reminders').pop().list);
     await loadDemoCon(page);

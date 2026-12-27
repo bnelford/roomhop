@@ -20,8 +20,8 @@ the [stable links promise](docs/room-signs.md#stable-links).
 
 ### Added
 
-- An iPhone and iPad app in [`ios/`](ios/) that wraps the same web files and adds a room-sign scanner
-  and optional "time to leave" notifications.
+- An iPhone and iPad app in [`ios/`](ios/) that wraps the same web files and adds a room-sign scanner,
+  optional "time to leave" notifications, and a welcome screen on first launch.
 - Automatic feed refresh while the app is open, with an "Updated HH:MM" status and a notice when a
   session moves to a different room.
 - Offline support: RoomHop is an installable progressive web app, and keeps working without a

@@ -553,7 +553,7 @@ function openZones(){
 }
 
 /* ---------- QR room signs + “You're here” guidance ---------- */
-// set by the iOS app (ios/RoomHop/Bridge.js): {pageURL, scan(), allowReminders(), setReminders(list)}. The page has no public address there, so
+// set by the iOS app (ios/RoomHop/Bridge.js): {pageURL, ready(), scan(), allowReminders(), setReminders(list)}. The page has no public address there, so
 // share links and signs point at the hosted copy instead.
 const APP=window.RoomHopApp||null;
 const pageHref=()=>APP?APP.pageURL:location.href;
@@ -961,8 +961,8 @@ function setScene(kind){
     setTimeout(()=>{const ok=$('scanOk');if(ok)ok.style.opacity=1;},2200);
   } else if(kind==='end'){
     const m=document.createElement('div');m.className='tcard';
-    m.innerHTML=`<div class="box"><div class="brand" style="font-size:15px">📍</div><h1>Room<span>Hop</span></h1><p>Know what's on, where you are, and whether you'll make it.</p><button class="btn on" id="tryIt">Try it yourself</button></div>`;
-    document.body.appendChild(m); $('tryIt').onclick=endTour;
+    m.innerHTML=`<div class="box"><div class="brand" style="font-size:15px">📍</div><h1>Room<span>Hop</span></h1><p>Know what's on, where you are, and whether you'll make it.</p><button class="btn on" id="tryIt">Try it yourself</button>${APP?'<button class="btn" id="tourLoad" style="margin-top:8px">Load my event’s schedule</button>':''}</div>`;
+    document.body.appendChild(m); $('tryIt').onclick=endTour; if(APP) $('tourLoad').onclick=()=>{endTour();openImport();};
   }
 }
 function renderCap(step){
@@ -1023,6 +1023,14 @@ function tourIntro(){
   const b=$('tourBanner'); b.hidden=false;
   $('tGo').onclick=()=>{b.hidden=true;T.muted=true;startTour();};
   $('tNo').onclick=()=>{b.hidden=true;};
+}
+// first run of the iOS app: a full-screen welcome instead of the banner, because the sample event could be
+// mistaken for a real one and there's no web page around it to explain what this is
+function welcome(){
+  $('wTour').onclick=()=>{closeSheet();T.muted=true;startTour();};
+  $('wLoad').onclick=openImport;
+  $('wLook').onclick=closeSheet;
+  showDlg($('welcome'));
 }
 $('tourBtn').onclick=()=>{ if(T.on) endTour(); else {closeSheet();startTour();} };
 window.addEventListener('hashchange',()=>{ if(location.hash==='#tour'&&!T.on) tourIntro(); });
@@ -1236,7 +1244,8 @@ if(sign.feed) EMBED?loadEmbedFeed(sign):signFeed(sign); else if(CFG.feed) loadCo
 // a first scan (or share link, or a self-hosted event's own page) should land on the schedule, not the tour;
 // it's still offered on the next plain visit
 const quietStart=sign.feed||sign.room||CFG.feed;
-if(!EMBED&&CFG.tour!==false&&(location.hash==='#tour' || (!quietStart && !store.get('seenTour',false)))){ store.set('seenTour',true); tourIntro(); }
+if(!EMBED&&CFG.tour!==false&&(location.hash==='#tour' || (!quietStart && !store.get('seenTour',false)))){ store.set('seenTour',true); APP?welcome():tourIntro(); }
+if(APP) requestAnimationFrame(()=>requestAnimationFrame(APP.ready));   // two frames: once this screen has been painted
 // 1 s is smooth at real time (a few px per minute); fast-forward needs 250 ms. Nothing runs while hidden.
 (function loop(){ setTimeout(loop,S.speed>1?250:1000); if(!document.hidden) tick(); })();
 window.addEventListener('resize',()=>tick());

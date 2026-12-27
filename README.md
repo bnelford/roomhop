@@ -112,8 +112,9 @@ and has no third-party dependencies.
 With a free Apple ID, an app installed this way stops opening after 7 days until you run it from Xcode
 again. A paid Apple Developer membership removes that limit.
 
-Three things differ from the browser:
+Four things differ from the browser:
 
+- The first launch opens a welcome screen that offers the tour, loading a schedule, or the sample event.
 - **Scan** reads a room sign's QR code, or takes a room or share link you've copied. The iPhone's own
   Camera app opens signs in Safari, not in this app.
 - **⋯ More → Remind me when to leave** sends a notification 5 minutes before you need to set off for each

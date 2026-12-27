@@ -6,6 +6,8 @@ final class ScheduleViewController: UIViewController {
     private var store: PageStore
     private(set) var webView: WKWebView!
     private let reminders = Reminders()
+    /// Looks the same as the launch screen, and covers the page until it has drawn.
+    private let splash = UIImageView(image: UIImage(named: "LaunchLogo"))
     private var loaded = false
     private var saveFailureShown = false
 
@@ -18,7 +20,7 @@ final class ScheduleViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let background = UIColor(red: 0x0E / 255, green: 0x11 / 255, blue: 0x16 / 255, alpha: 1) // --bg in index.html
+        let background = UIColor(named: "LaunchBackground") // --bg in index.html
         view.backgroundColor = background
 
         let configuration = WKWebViewConfiguration()
@@ -46,6 +48,16 @@ final class ScheduleViewController: UIViewController {
         if #available(iOS 16.4, *) { webView.isInspectable = true }
         #endif
         view.addSubview(webView)
+
+        splash.frame = view.bounds
+        splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        splash.contentMode = .center
+        splash.backgroundColor = background
+        view.addSubview(splash)
+    }
+
+    private func liftSplash() {
+        UIView.animate(withDuration: 0.25) { self.splash.alpha = 0 } completion: { _ in self.splash.removeFromSuperview() }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -58,6 +70,8 @@ final class ScheduleViewController: UIViewController {
             try store.load()
             loaded = true
             open(BundleSchemeHandler.page)
+            // The page says when it's ready. If it never does, show whatever is there.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.liftSplash() }
         } catch {
             // Don't open a blank page: its first save would replace the file.
             let alert = UIAlertController(title: "Can’t open your saved schedule", message: error.localizedDescription, preferredStyle: .alert)
@@ -155,6 +169,8 @@ extension ScheduleViewController: WKScriptMessageHandler {
             printSigns((body["images"] as? [String] ?? []).compactMap { Data(base64Encoded: $0) })
         case "reminders":
             reminders.replaceAll(with: body["list"] as? [[String: Any]] ?? [])
+        case "ready":
+            liftSplash()
         case "scan":
             scan()
         default:

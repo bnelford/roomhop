@@ -7,6 +7,7 @@ const post = message => window.webkit.messageHandlers.app.postMessage(message);
 // Read by src/app.js. pageURL is what share links and room signs point at.
 window.RoomHopApp = {
   pageURL: 'https://bnelford.github.io/roomhop/',
+  ready: () => post({ type: 'ready' }), // the first screen is drawn: lift the splash
   scan: () => post({ type: 'scan' }),
   allowReminders: () => window.webkit.messageHandlers.allowReminders.postMessage(null), // → Promise<boolean>
   setReminders: list => post({ type: 'reminders', list }),
