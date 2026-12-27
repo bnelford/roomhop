@@ -15,6 +15,7 @@
 		B10000000000000000000033 /* assets in www */ = {isa = PBXBuildFile; fileRef = B10000000000000000000023 /* assets */; };
 		B10000000000000000000004 /* RoomHop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoomHop.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000005 /* RoomHopUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RoomHopUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000010 /* RoomHopTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RoomHopTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000006 /* Info.plist is not a resource */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -35,6 +36,11 @@
 			path = RoomHopUITests;
 			sourceTree = "<group>";
 		};
+		B10000000000000000000011 /* RoomHopTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RoomHopTests;
+			sourceTree = "<group>";
+		};
 		B10000000000000000000009 /* Web app (shared with the site) */ = {
 			isa = PBXGroup;
 			children = (
@@ -50,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000004 /* RoomHop.app */,
+				B10000000000000000000010 /* RoomHopTests.xctest */,
 				B10000000000000000000005 /* RoomHopUITests.xctest */,
 			);
 			name = Products;
@@ -59,6 +66,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000007 /* RoomHop */,
+				B10000000000000000000011 /* RoomHopTests */,
 				B10000000000000000000008 /* RoomHopUITests */,
 				B10000000000000000000009 /* Web app (shared with the site) */,
 				B1000000000000000000000A /* Products */,
@@ -94,6 +102,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B1000000000000000000000F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000012 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -186,6 +201,26 @@
 			};
 			name = Release;
 		};
+		B10000000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bnelford.roomhop.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RoomHop.app/RoomHop";
+			};
+			name = Debug;
+		};
+		B10000000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bnelford.roomhop.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RoomHop.app/RoomHop";
+			};
+			name = Release;
+		};
 		B10000000000000000000046 /* Configurations */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -209,6 +244,15 @@
 			buildConfigurations = (
 				B10000000000000000000044 /* Debug */,
 				B10000000000000000000045 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000000000000000000015 /* Configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000013 /* Debug */,
+				B10000000000000000000014 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -252,12 +296,43 @@
 			productReference = B10000000000000000000005;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		B10000000000000000000016 /* RoomHopTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000015;
+			buildPhases = (
+				B10000000000000000000012,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10000000000000000000017,
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000011 /* RoomHopTests */,
+			);
+			name = RoomHopTests;
+			productName = RoomHopTests;
+			productReference = B10000000000000000000010;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		B10000000000000000000050 = {
 			isa = PBXTargetDependency;
 			target = B10000000000000000000001 /* RoomHop */;
 			targetProxy = B10000000000000000000051;
 		};
+		B10000000000000000000017 = {
+			isa = PBXTargetDependency;
+			target = B10000000000000000000001 /* RoomHop */;
+			targetProxy = B10000000000000000000018;
+		};
 		B10000000000000000000051 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B10000000000000000000003 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10000000000000000000001;
+			remoteInfo = RoomHop;
+		};
+		B10000000000000000000018 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = B10000000000000000000003 /* Project object */;
 			proxyType = 1;
@@ -270,6 +345,9 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					B10000000000000000000016 = {
+						TestTargetID = B10000000000000000000001;
+					};
 					B10000000000000000000002 = {
 						TestTargetID = B10000000000000000000001;
 					};
@@ -289,6 +367,7 @@
 			projectRoot = "";
 			targets = (
 				B10000000000000000000001 /* RoomHop */,
+				B10000000000000000000016 /* RoomHopTests */,
 				B10000000000000000000002 /* RoomHopUITests */,
 			);
 		};

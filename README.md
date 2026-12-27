@@ -122,6 +122,9 @@ Three things differ from the browser:
 - Stars, blocks and the schedule are kept in the app, separate from any browser. Deleting the app
   deletes them.
 
+Press **⌘U** in Xcode to run the tests. `RoomHopTests` (sign links, saving, serving the bundled page) also
+runs in CI; `RoomHopUITests` drives the app on a simulator and runs only from Xcode.
+
 Share links and room signs made in the app point at `https://bnelford.github.io/roomhop/`. If you host
 your own copy, change `pageURL` in [`ios/RoomHop/Bridge.js`](ios/RoomHop/Bridge.js).
 

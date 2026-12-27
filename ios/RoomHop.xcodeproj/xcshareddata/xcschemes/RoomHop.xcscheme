@@ -10,6 +10,9 @@
    <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB">
       <Testables>
          <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B10000000000000000000016" BuildableName="RoomHopTests.xctest" BlueprintName="RoomHopTests" ReferencedContainer="container:RoomHop.xcodeproj"/>
+         </TestableReference>
+         <TestableReference skipped="NO">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B10000000000000000000002" BuildableName="RoomHopUITests.xctest" BlueprintName="RoomHopUITests" ReferencedContainer="container:RoomHop.xcodeproj"/>
          </TestableReference>
       </Testables>
