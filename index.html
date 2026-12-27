@@ -273,6 +273,7 @@ body.embed header{display:none}
   <button class="btn live on" id="backLive" hidden>● Back to live</button>
   <label class="sel" id="daySelWrap" style="display:none"><small>Day</small><select id="daySel"></select></label>
   <label class="sel"><small>I'm at</small><select id="hereSel"></select></label>
+  <button class="btn" id="scanBtn" aria-label="Scan sign" hidden>Scan</button><!-- iOS app only (ios/) -->
 </div>
 
 <!-- organizer and power-user controls: static so their ids and handlers exist from the start -->
@@ -299,7 +300,7 @@ body.embed header{display:none}
     <button class="btn" id="tzBtn">Time zone…</button>
   </div>
   <h3>Your schedule</h3>
-  <div class="row" style="margin-top:0"><button class="btn" id="addBlockBtn">+ Block</button></div>
+  <div class="row" style="margin-top:0"><button class="btn" id="addBlockBtn">+ Block</button><button class="btn" id="remindBtn" aria-pressed="false" hidden>Remind me when to leave</button></div>
   <h3>Event</h3>
   <div class="row" style="margin-top:0">
     <button class="btn org-only" id="importBtn">Load schedule…</button>

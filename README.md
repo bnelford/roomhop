@@ -98,6 +98,33 @@ Platform notes, with the exact export URLs: [Sched](docs/platforms/sched.md),
    in one go. Signs made from a feed-loaded schedule work on any phone, including one that has never
    opened RoomHop. See [docs/room-signs.md](docs/room-signs.md).
 
+## iPhone and iPad app
+
+The [`ios/`](ios/) folder has a small native app around the same `index.html`, `src/`, `vendor/` and
+`assets/`, so a change to the site is in the app the next time you build it. It needs iOS 16 or later
+and has no third-party dependencies.
+
+1. Install Xcode 16 or later, then open `ios/RoomHop.xcodeproj`.
+2. Select the **RoomHop** target. Under **Signing & Capabilities**, choose your team. If you aren't the
+   repo owner, change the bundle identifier to something unique.
+3. Pick a simulator or your connected device and press **Run**.
+
+With a free Apple ID, an app installed this way stops opening after 7 days until you run it from Xcode
+again. A paid Apple Developer membership removes that limit.
+
+Three things differ from the browser:
+
+- **Scan** reads a room sign's QR code, or takes a room or share link you've copied. The iPhone's own
+  Camera app opens signs in Safari, not in this app.
+- **⋯ More → Remind me when to leave** sends a notification 5 minutes before you need to set off for each
+  starred session and block, allowing for the walk. It works from the schedule as last loaded, so open the
+  app now and then to pick up room changes. The sample demo doesn't send any.
+- Stars, blocks and the schedule are kept in the app, separate from any browser. Deleting the app
+  deletes them.
+
+Share links and room signs made in the app point at `https://bnelford.github.io/roomhop/`. If you host
+your own copy, change `pageURL` in [`ios/RoomHop/Bridge.js`](ios/RoomHop/Bridge.js).
+
 ## Docs
 
 - [Loading a schedule](docs/importing.md): every format, time zones, and the simple JSON format
@@ -129,6 +156,7 @@ src/app.js               UI: rendering, sheets, map, tour, storage
 src/schedule.js          normalized model + JSON importers (pretalx/frab, Sessionize, simple)
 src/ics.js               .ics parsing and whole-event calendar import
 src/agenda.js            walk times and conflict detection
+src/reminders.js         leave-time reminders (used by the iOS app)
 src/tz.js                time zones: Intl-based conversion, labels, per-event zone settings
 src/signs.js, stars.js   room-sign links, per-event stars
 src/demo.js, samples.js  synthetic demo data, the simple-format example
@@ -136,6 +164,7 @@ vendor/qrcode.js         QR Code Generator (MIT), unmodified
 assets/tour/*.mp3        tour voiceover
 assets/brand/            logo, mark, monochrome variants, favicon and app icons
 fixtures/                sample exports used by tests
+ios/                     iPhone and iPad app (Xcode project) around the same files
 roomhop-relay.js    optional Cloudflare Worker (wrangler.toml)
 scripts/serve.js         static dev server (--base /roomhop/ serves under a sub-path)
 scripts/site.js          copies the site files into _site/ for deployment

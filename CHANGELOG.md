@@ -7,6 +7,11 @@ the [stable links promise](docs/room-signs.md#stable-links).
 
 ## [Unreleased]
 
+### Fixed
+
+- An event whose name starts with "Demo" (DemoCon, Democracy Summit) is no longer mistaken for the sample
+  data, which replaced it on the next visit.
+
 ### Changed
 
 - Renamed from NowLine to RoomHop. The repo is now `bnelford/roomhop` and the app is at
@@ -15,6 +20,8 @@ the [stable links promise](docs/room-signs.md#stable-links).
 
 ### Added
 
+- An iPhone and iPad app in [`ios/`](ios/) that wraps the same web files and adds a room-sign scanner
+  and optional "time to leave" notifications.
 - Automatic feed refresh while the app is open, with an "Updated HH:MM" status and a notice when a
   session moves to a different room.
 - Offline support: RoomHop is an installable progressive web app, and keeps working without a
