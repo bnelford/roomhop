@@ -130,6 +130,17 @@ header{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
 .sheet h2{margin:2px 0 6px;font-size:18px;line-height:1.25}
 .sheet h3{margin:14px 0 6px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .sheet p{margin:6px 0;color:#c9d0dc}
+/* first run of the iOS app: fills the screen */
+.sheet.welcome{top:0;max-height:none;border:0;border-radius:0;background:var(--bg);padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));transition:none}
+.sheet.welcome.show{display:flex}
+.welcome .box{margin:auto;width:100%;max-width:420px}
+.welcome img{display:block;margin:0 0 18px -10px}
+.welcome h2{font-size:28px;letter-spacing:-.02em}.welcome h2 span{color:var(--now)}
+.welcome p,.welcome li{text-wrap:balance}.welcome p{font-size:16px}
+.welcome ul{list-style:none;margin:22px 0 26px;padding:0;display:grid;gap:16px}
+.welcome li{display:grid;grid-template-columns:34px 1fr;font-size:15px;color:#c9d0dc}.welcome li i{font-style:normal;font-size:20px;width:24px;text-align:center}
+.welcome li b{display:block;color:var(--text)}
+.welcome .btn{width:100%;margin-top:10px;font-size:16px}
 .pill{display:inline-block;font-size:12px;padding:3px 8px;border-radius:999px;background:var(--panel2);margin:2px 4px 2px 0;color:var(--dim)}
 .pill.c{color:#06121e;background:var(--c)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -215,7 +226,7 @@ body.mapmode .follow{display:none!important}
 .cap .ctl{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-top:10px}
 .cap .dots{display:flex;gap:4px}.cap .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.cap .dots i.on{background:var(--now)}
 .cap .btn{padding:5px 10px;font-size:13px}
-.tcard{position:fixed;inset:0;z-index:41;display:flex;align-items:center;justify-content:center;padding:24px;pointer-events:none}
+.tcard{position:fixed;inset:0;z-index:41;display:flex;align-items:center;justify-content:center;padding:24px 24px 220px;pointer-events:none}   /* bottom: room for the caption */
 .tcard .box{pointer-events:auto;max-width:420px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6)}
 .tcard h1{margin:4px 0 8px;font-size:28px;letter-spacing:-.02em}.tcard h1 span{color:var(--now)}
 .tcard p{color:#c9d0dc;margin:6px 0 14px}
@@ -273,6 +284,7 @@ body.embed header{display:none}
   <button class="btn live on" id="backLive" hidden>● Back to live</button>
   <label class="sel" id="daySelWrap" style="display:none"><small>Day</small><select id="daySel"></select></label>
   <label class="sel"><small>I'm at</small><select id="hereSel"></select></label>
+  <button class="btn" id="scanBtn" aria-label="Scan sign" hidden>Scan</button><!-- iOS app only (ios/) -->
 </div>
 
 <!-- organizer and power-user controls: static so their ids and handlers exist from the start -->
@@ -299,7 +311,7 @@ body.embed header{display:none}
     <button class="btn" id="tzBtn">Time zone…</button>
   </div>
   <h3>Your schedule</h3>
-  <div class="row" style="margin-top:0"><button class="btn" id="addBlockBtn">+ Block</button></div>
+  <div class="row" style="margin-top:0"><button class="btn" id="addBlockBtn">+ Block</button><button class="btn" id="remindBtn" aria-pressed="false" hidden>Remind me when to leave</button></div>
   <h3>Event</h3>
   <div class="row" style="margin-top:0">
     <button class="btn org-only" id="importBtn">Load schedule…</button>
@@ -321,6 +333,19 @@ body.embed header{display:none}
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+<div class="sheet welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTtl" tabindex="-1"><div class="box"><!-- iOS app only (ios/) -->
+  <img src="assets/brand/mark.svg" width="64" height="64" alt="">
+  <h2 id="welcomeTtl">Welcome to Room<span>Hop</span></h2>
+  <p>Know what's on, where you are, and whether you'll make it.</p>
+  <ul>
+    <li><i aria-hidden="true">🕐</i><div><b>See what's on now</b>Every room is a row, and the red line is this minute.</div></li>
+    <li><i aria-hidden="true">📍</i><div><b>Find where you are</b>Tap Scan and point at a RoomHop sign by the door.</div></li>
+    <li><i aria-hidden="true">★</i><div><b>Get there on time</b>Star sessions to see the walk between them and when to leave.</div></li>
+  </ul>
+  <button class="btn on" id="wTour">Take the 1-minute tour</button>
+  <button class="btn" id="wLoad">Load my event's schedule</button>
+  <button class="btn" id="wLook">Look around a sample event</button>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <!-- Served over http(s): ES modules don't load from file:// in most browsers. See README "Development". -->

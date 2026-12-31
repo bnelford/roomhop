@@ -48,3 +48,26 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  ios:
+    name: iOS unit tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # RoomHopUITests is left out: it drives system prompts, so run it from Xcode.
+      - run: >
+          xcodebuild test
+          -project ios/RoomHop.xcodeproj
+          -scheme RoomHop
+          -only-testing:RoomHopTests
+          -destination 'platform=iOS Simulator,name=iPhone 17'
+          -resultBundlePath RoomHopTests.xcresult
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ios-test-results
+          path: RoomHopTests.xcresult
+          retention-days: 7

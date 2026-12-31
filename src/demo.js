@@ -2,6 +2,9 @@ import { MIN, HOUR } from './schedule.js';
 
 /* ---------- demo data, generated around the current time so the line is always on content ---------- */
 export function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+export const DEMO_NAME='Demo: AgentWeek (sample data, generated around right now)';
+// the built-in sample, not a real event whose name happens to start with "Demo" (DemoCon, Democracy Summit)
+export const isDemo=d=>d.name===DEMO_NAME&&!d.source;
 export function demoData(){
   const r = rng(42);
   const now = Date.now();
@@ -79,7 +82,7 @@ export function demoData(){
   // a shared lunch break across the main building
   sessions.push({id:'lunch',title:'Lunch',start:start+4*HOUR,end:start+5*HOUR,venue:'hall',track:'Break',speakers:[],desc:'Expo floor.'});
   venues.forEach(v=>v.color=buildings[v.building].color);
-  return {name:'Demo: AgentWeek (sample data, generated around right now)', buildings, venues, routes, site, sessions:dedupe(sessions)};
+  return {name:DEMO_NAME, buildings, venues, routes, site, sessions:dedupe(sessions)};
 }
 export function dedupe(ss){ // drop overlaps inside a lane (demo generator can collide with lunch)
   const by={}; ss.sort((a,b)=>a.start-b.start);

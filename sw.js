@@ -21,6 +21,7 @@ const PRECACHE = [
   'src/config.js',
   'src/demo.js',
   'src/ics.js',
+  'src/reminders.js',
   'src/samples.js',
   'src/schedule.js',
   'src/signs.js',

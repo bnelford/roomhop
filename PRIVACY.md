@@ -19,10 +19,16 @@ here is sent anywhere.
 | `roomhop:hidden`, `roomhop:radius`, `roomhop:ppm` | View settings: hidden rooms, the **Show** (nearby rooms) filter, timeline zoom |
 | `roomhop:impUrl`, `roomhop:impRelay` | The last feed link and relay URL you typed under **Load schedule…** |
 | `roomhop:signBase`, `roomhop:signText` | Room-sign settings (page link and sign wording) |
+| `roomhop:reminders` | iPhone and iPad app only: whether leave-time notifications are on |
 | `roomhop:seenTour`, `roomhop:tourMuted` | Whether you've seen the tour, and whether its voiceover is muted |
 
 To clear it, clear the site's data in your browser settings. Loading a different schedule replaces
 `roomhop:data`; per-event keys stay until you clear them.
+
+**In the iPhone and iPad app**, the same keys are kept in a file inside the app (`roomhop.json`) instead of
+`localStorage`. It's included in your device's backups, and deleting the app deletes it. The app uses the
+camera only while **Scan** is open, to read QR codes; no picture is saved or sent.
+Leave-time notifications are scheduled on the device itself; there is no push server.
 
 > TODO (maintainer): when the offline/installable version lands, add what the service worker keeps in
 > Cache Storage (app files, and whether the last fetched feed is cached), and any keys added by

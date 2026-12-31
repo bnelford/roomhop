@@ -9,7 +9,8 @@ import { parseICS, scheduleFromICS } from './ics.js';
 import { walkBetween as walkBetweenIn, agendaIssues as agendaIssuesIn } from './agenda.js';
 import { DEFAULT_SIGN_TEXT, roomSlug, roomLink, shareLink, defaultSignBase, signBaseFrom, parseSignLink, withoutFeed } from './signs.js';
 import { starsKey, loadStars } from './stars.js';
-import { demoData } from './demo.js';
+import { demoData, isDemo } from './demo.js';
+import { leaveReminders } from './reminders.js';
 import { deviceZone, validZone, zoneList, searchZones, zonedToUtc, dayKey as dayKeyIn, hhmm as hhmmIn, dayStart, nextDayKey, floorHour,
   wallParts, sameZone, fmtTime, fmtDay, zoneLabel, zoneCity, rezone, loadZoneSettings, saveZoneSettings, resolveZones } from './tz.js';
 import { SAMPLE_SIMPLE } from './samples.js';
@@ -45,7 +46,7 @@ function loadZones(){
 const evKey=()=>data.source?.feed||data.name;
 const evGet=(p,d)=>{const v=store.get(p+evKey());return v!==undefined?v:store.get(p+data.name,d);};
 // demo data is regenerated around today, so demo blocks are kept per day
-const blockKey=()=>'blocks:'+evKey()+(data.name.startsWith('Demo')?':'+new Date().toDateString():'');
+const blockKey=()=>'blocks:'+evKey()+(isDemo(data)?':'+new Date().toDateString():'');
 const saveBlocks=()=>store.set(blockKey(),S.blocks);
 const saveStars=()=>store.set(starsKey(evKey()),[...S.stars]);
 
@@ -294,7 +295,7 @@ function renderControls(){
   if(days.length>1){ $('daySel').innerHTML=days.map(d=>`<option value="${d}" ${d===S.day?'selected':''}>${new Date(d+'T12:00').toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}${d===dayKey(Date.now())?' · today':''}</option>`).join(''); }
 }
 $('daySel').onchange=e=>{S.day=e.target.value;S.dayAuto=false;S.follow=true;renderAll();};
-function renderAll(){renderControls();renderTimeline();if(VIEW==='map') renderMap();}
+function renderAll(){renderControls();renderTimeline();if(VIEW==='map') renderMap();syncReminders();}
 
 let programmatic=false;
 const tlEl=$('tl');
@@ -552,7 +553,11 @@ function openZones(){
 }
 
 /* ---------- QR room signs + “You're here” guidance ---------- */
-const signBase=()=>signBaseFrom(store.get('signBase',null),location.href);
+// set by the iOS app (ios/RoomHop/Bridge.js): {pageURL, ready(), scan(), allowReminders(), setReminders(list)}. The page has no public address there, so
+// share links and signs point at the hosted copy instead.
+const APP=window.RoomHopApp||null;
+const pageHref=()=>APP?APP.pageURL:location.href;
+const signBase=()=>signBaseFrom(store.get('signBase',null),pageHref());
 // the feed a sign carries, plus tz= only if the feed has no zone and one was set here: without it a scan
 // would read the feed's floating times in the scanning phone's zone
 const signSource=()=>data.source&&data.source.feed?{...data.source,tz:!Z.fromFeed&&ZS.event?ZS.event:null}:null;
@@ -640,7 +645,7 @@ function openSigns(){
   openSheet(`<h2>Room signs</h2>
     <div class="note">One QR sign per room. Scanning it opens RoomHop, sets “I'm here” to that room and shows directions to the person's next stop. Long-press (or right-click) a sign to save it, then print. Set the page link to the public address where attendees can open RoomHop.</div>
     ${src?`<div class="okbox" id="sgFeed">The QR links include this schedule's feed (${esc(src.feed)}), so a phone that has never opened RoomHop loads it on the first scan.</div>`
-      :data.name.startsWith('Demo')?'':`<div class="warnbox" id="sgWarn">⚠ This schedule was loaded from a file or pasted text, so the QR links can't carry it. A phone that hasn't already loaded this schedule will see the demo instead. To make signs work on any phone, load the schedule from its feed link (Load schedule… → From a link), then generate the signs again.</div>`}
+      :isDemo(data)?'':`<div class="warnbox" id="sgWarn">⚠ This schedule was loaded from a file or pasted text, so the QR links can't carry it. A phone that hasn't already loaded this schedule will see the demo instead. To make signs work on any phone, load the schedule from its feed link (Load schedule… → From a link), then generate the signs again.</div>`}
     <div class="form">
       <label>Sign text<textarea id="sgText" style="min-height:60px">${esc(copy)}</textarea></label>
       <label>Page link (where the QR points)<input id="sgBase" value="${esc(base)}"></label>
@@ -648,9 +653,9 @@ function openSigns(){
     <div class="row"><button class="btn on" id="sgGo">Update signs</button><button class="btn" id="sgPrint">Print all</button><button class="btn" id="closeS">Close</button></div>
     <div id="sgOut"></div>`);
   const draw=()=>{
-    const b=$('sgBase').value.trim()||defaultSignBase(location.href), t=$('sgText').value.trim()||DEFAULT_SIGN_TEXT;
+    const b=$('sgBase').value.trim()||defaultSignBase(pageHref()), t=$('sgText').value.trim()||DEFAULT_SIGN_TEXT;
     // only an organizer override is saved, so the default keeps following wherever this copy is hosted
-    b===defaultSignBase(location.href)?store.del('signBase'):store.set('signBase',b); store.set('signText',t);
+    b===defaultSignBase(pageHref())?store.del('signBase'):store.set('signBase',b); store.set('signText',t);
     $('sgOut').innerHTML=data.venues.map(v=>`<h3>${esc(v.name)}</h3><img alt="QR sign for ${esc(v.name)}" src="${signImage(v,b,t)}" style="width:100%;max-width:420px;border-radius:10px;display:block">
       ${signLenNote(roomLink(b,v,src))}<div class="row" style="margin-top:6px"><button class="btn" data-copy="${esc(roomLink(b,v,src))}">Copy link</button><button class="btn" data-try="${esc(v.id)}">Preview scan</button></div>`).join('');
     $('sgOut').querySelectorAll('[data-copy]').forEach(el=>el.onclick=()=>{
@@ -660,9 +665,26 @@ function openSigns(){
     $('sgOut').querySelectorAll('[data-try]').forEach(el=>el.onclick=()=>{S.here=el.dataset.try;store.set('here:'+evKey(),S.here);renderAll();openHere(el.dataset.try);});
   };
   $('sgGo').onclick=draw; $('closeS').onclick=closeSheet; draw();
-  $('sgPrint').onclick=()=>{printAllSigns($('sgBase').value.trim()||defaultSignBase(location.href),$('sgText').value.trim()||DEFAULT_SIGN_TEXT);};
+  $('sgPrint').onclick=()=>{printAllSigns($('sgBase').value.trim()||defaultSignBase(pageHref()),$('sgText').value.trim()||DEFAULT_SIGN_TEXT);};
 }
 $('signsBtn').onclick=openSigns;
+if(APP){ $('scanBtn').hidden=false; $('scanBtn').onclick=()=>APP.scan(); }
+// leave-time notifications (app only, off until asked for). Every render hands the app the whole list, so a
+// new star, a moved session or a different "I'm at" replaces what was scheduled before.
+let sentReminders=null;
+function syncReminders(){
+  if(!APP||T.on) return;   // the tour borrows the agenda: leave the real reminders alone
+  const on=store.get('reminders',false); $('remindBtn').classList.toggle('on',on); $('remindBtn').setAttribute('aria-pressed',on);
+  const list=on&&!isDemo(data)?leaveReminders(data,myAgenda(),S.here,Date.now(),fmtW):[], key=JSON.stringify(list);
+  if(key!==sentReminders){ sentReminders=key; APP.setReminders(list); }
+}
+async function setReminders(on){
+  if(on&&!await APP.allowReminders()){ on=false; notice(['Notifications are off for RoomHop. Turn them on in Settings → Notifications → RoomHop.']); }
+  store.set('reminders',on); syncReminders();
+}
+if(APP){
+  $('remindBtn').hidden=false; $('remindBtn').onclick=()=>setReminders(!store.get('reminders',false));
+}
 // A link that opens this schedule on any phone: the same feed/relay/tz a room sign carries, without the room.
 function openShare(){
   const src=signSource(), link=src&&shareLink(signBase(),src);
@@ -670,7 +692,7 @@ function openShare(){
     ${link?`<div class="note">Anyone who opens this link gets “${esc(data.name)}” loaded from its feed, even on a phone that has never opened RoomHop. Post it in the event's chat or put it on a slide.</div>
       <div class="form"><input id="shLink" readonly value="${esc(link)}"></div>
       <div class="row">${navigator.share?'<button class="btn on" id="shGo">Share…</button>':''}<button class="btn${navigator.share?'':' on'}" id="shCopy">Copy link</button><button class="btn" id="closeS">Close</button></div>`
-    :`<div class="warnbox" id="shWarn">⚠ ${data.name.startsWith('Demo')?'The demo has no link to share.':'This schedule was loaded from a file or pasted text, so there is no link to share.'} Load a schedule from its feed link (Load schedule… → From a link) to get a link anyone can open.</div>
+    :`<div class="warnbox" id="shWarn">⚠ ${isDemo(data)?'The demo has no link to share.':'This schedule was loaded from a file or pasted text, so there is no link to share.'} Load a schedule from its feed link (Load schedule… → From a link) to get a link anyone can open.</div>
       <div class="row"><button class="btn" id="closeS">Close</button></div>`}`);
   $('closeS').onclick=closeSheet;
   if(!link) return;
@@ -939,8 +961,8 @@ function setScene(kind){
     setTimeout(()=>{const ok=$('scanOk');if(ok)ok.style.opacity=1;},2200);
   } else if(kind==='end'){
     const m=document.createElement('div');m.className='tcard';
-    m.innerHTML=`<div class="box"><div class="brand" style="font-size:15px">📍</div><h1>Room<span>Hop</span></h1><p>Know what's on, where you are, and whether you'll make it.</p><button class="btn on" id="tryIt">Try it yourself</button></div>`;
-    document.body.appendChild(m); $('tryIt').onclick=endTour;
+    m.innerHTML=`<div class="box"><div class="brand" style="font-size:15px">📍</div><h1>Room<span>Hop</span></h1><p>Know what's on, where you are, and whether you'll make it.</p><button class="btn on" id="tryIt">Try it yourself</button>${APP?'<button class="btn" id="tourLoad" style="margin-top:8px">Load my event’s schedule</button>':''}</div>`;
+    document.body.appendChild(m); $('tryIt').onclick=endTour; if(APP) $('tourLoad').onclick=()=>{endTour();openImport();};
   }
 }
 function renderCap(step){
@@ -979,7 +1001,7 @@ function startTour(){
   if(T.on) return;
   T.on=true;
   tourSaved={data,here:S.here,radius:S.radius,hidden:[...S.hidden],starOnly:S.starOnly};
-  if(!data.name.startsWith('Demo')) data=demoData();
+  if(!isDemo(data)) data=demoData();
   S.hidden.clear(); S.starOnly=false;
   boot();                             // reloads the day's demo blocks (incl. the seeded conflict)
   if(!myAgenda().length) seedDemoAgenda();
@@ -1001,6 +1023,14 @@ function tourIntro(){
   const b=$('tourBanner'); b.hidden=false;
   $('tGo').onclick=()=>{b.hidden=true;T.muted=true;startTour();};
   $('tNo').onclick=()=>{b.hidden=true;};
+}
+// first run of the iOS app: a full-screen welcome instead of the banner, because the sample event could be
+// mistaken for a real one and there's no web page around it to explain what this is
+function welcome(){
+  $('wTour').onclick=()=>{closeSheet();T.muted=true;startTour();};
+  $('wLoad').onclick=openImport;
+  $('wLook').onclick=closeSheet;
+  showDlg($('welcome'));
 }
 $('tourBtn').onclick=()=>{ if(T.on) endTour(); else {closeSheet();startTour();} };
 window.addEventListener('hashchange',()=>{ if(location.hash==='#tour'&&!T.on) tourIntro(); });
@@ -1126,7 +1156,7 @@ async function fetchSchedule(feed,relay,venue,signal){
 async function loadConfigFeed(){
   const s=data.source||{};
   if(s.feed===CFG.feed&&(s.venue||null)===(CFG.venue||null)){ handleHash(); return; }
-  if(!data.name.startsWith('Demo')&&!s.config){ handleHash(); return; }
+  if(!isDemo(data)&&!s.config){ handleHash(); return; }
   try{
     const d=await fetchSchedule(CFG.feed,CFG.relay||DEFAULT_RELAY||null,CFG.venue||null); d.source.config=true;
     data=d; saveData(d); S.hidden.clear(); store.set('hidden',[]); FRESH=true; boot(); handleHash();
@@ -1164,7 +1194,7 @@ function boot(){
   S.dayAuto=true; pickDay(true);
   S.stars=loadStars(store,evKey(),data.name);
   S.blocks=data.source?.feed?evGet('blocks:',null):store.get(blockKey(),null);
-  if(!S.blocks){ S.blocks=[]; if(data.name.startsWith('Demo')) seedDemoAgenda(); }
+  if(!S.blocks){ S.blocks=[]; if(isDemo(data)) seedDemoAgenda(); }
   renderAll();
 }
 // first run on the demo: a client meeting on the expo floor that runs too close to a workshop across the street
@@ -1194,7 +1224,7 @@ function signFeed(sign){
   if(data.source&&data.source.feed===sign.feed&&(data.source.venue||null)===sign.venue){ history.replaceState(null,'',withoutFeed(location.href)); handleHash(); refreshFeed({force:true}); return; }
   // a relay that isn't RoomHop's sees (and could change) the schedule, so always ask and name it
   const odd=sign.relay&&sign.relay!==DEFAULT_RELAY, hostOf=u=>{try{return new URL(u).hostname;}catch(e){return u;}};
-  if(data.name.startsWith('Demo')&&!odd){ loadFromSign(sign); return; }
+  if(isDemo(data)&&!odd){ loadFromSign(sign); return; }
   const host=hostOf(sign.feed);
   openSheet(`<h2>Load this ${sign.room?"sign's":'shared'} schedule?</h2><div class="note">This ${sign.room?'room sign':'link'} uses a schedule from <b>${esc(host)}</b>${odd?`, fetched through the relay <b id="sfRelay">${esc(hostOf(sign.relay))}</b>, which isn't RoomHop's. That server sees the schedule and could change it`:''}. Loading it replaces “${esc(data.name)}” on this device. Your stars and blocks are kept per schedule.</div>
     <div class="row"><button class="btn on" id="sfGo">Load it</button><button class="btn" id="closeS">Keep “${esc(data.name)}”</button></div>`);
@@ -1205,15 +1235,17 @@ CFG=await loadConfig(); applyConfig(CFG);
 data = store.get('data',null);
 // a damaged or foreign save shouldn't stop the app: fall back to the demo
 if(!data||typeof data.name!=='string'||!Array.isArray(data.sessions)||!Array.isArray(data.venues)||!data.buildings||typeof data.buildings!=='object') data=demoData();
-if(data.name.startsWith('Demo')) data=demoData();  // always regenerate demo around today
+if(isDemo(data)) data=demoData();  // always regenerate demo around today
 boot(); refreshFeed();
+if(APP&&store.get('reminders',false)) setReminders(true);   // notices if permission was withdrawn since
 const sign=parseSignLink(location.href);
 setModes(sign);
 if(sign.feed) EMBED?loadEmbedFeed(sign):signFeed(sign); else if(CFG.feed) loadConfigFeed(); else handleHash();
 // a first scan (or share link, or a self-hosted event's own page) should land on the schedule, not the tour;
 // it's still offered on the next plain visit
 const quietStart=sign.feed||sign.room||CFG.feed;
-if(!EMBED&&CFG.tour!==false&&(location.hash==='#tour' || (!quietStart && !store.get('seenTour',false)))){ store.set('seenTour',true); tourIntro(); }
+if(!EMBED&&CFG.tour!==false&&(location.hash==='#tour' || (!quietStart && !store.get('seenTour',false)))){ store.set('seenTour',true); APP?welcome():tourIntro(); }
+if(APP) requestAnimationFrame(()=>requestAnimationFrame(APP.ready));   // two frames: once this screen has been painted
 // 1 s is smooth at real time (a few px per minute); fast-forward needs 250 ms. Nothing runs while hidden.
 (function loop(){ setTimeout(loop,S.speed>1?250:1000); if(!document.hidden) tick(); })();
 window.addEventListener('resize',()=>tick());

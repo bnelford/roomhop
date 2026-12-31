@@ -7,3 +7,5 @@ _site/
 coverage/
 reports/
 .claude/
+xcuserdata/
+DerivedData/
